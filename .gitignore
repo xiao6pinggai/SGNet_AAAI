@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.so
+*.pyd
+build/
+.cache/
+outputs/
+lib/external1/nms.c
+
+.ipynb_checkpoints/
