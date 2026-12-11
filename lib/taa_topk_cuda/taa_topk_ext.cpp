@@ -2,7 +2,7 @@
 #include <torch/csrc/utils/pybind.h>
 #include <vector>
 
-std::vector<at::Tensor> feature_topk_v23_cuda_forward(
+std::vector<at::Tensor> taa_topk_cuda_forward(
     at::Tensor indices,
     at::Tensor index_map,
     at::Tensor features,
@@ -36,7 +36,7 @@ std::vector<at::Tensor> forward(
     TORCH_CHECK(topk > 0, "topk must be > 0");
     TORCH_CHECK(temporal_dilation > 0, "temporal_dilation must be > 0");
 
-    return feature_topk_v23_cuda_forward(
+    return taa_topk_cuda_forward(
         indices.contiguous(),
         index_map.contiguous(),
         features.contiguous(),
@@ -47,5 +47,5 @@ std::vector<at::Tensor> forward(
 }
 
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
-    m.def("forward", &forward, "Feature-distance prev/next top-k forward CUDA for cosv23");
+    m.def("forward", &forward, "Feature-distance prev/next top-k forward CUDA for Trajectory Aggregation Attention");
 }

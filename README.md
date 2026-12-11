@@ -2,7 +2,18 @@
 
 English | [中文](README.zh-CN.md)
 
-SGNet training, inference, and distance-based F1 evaluation for VISO and SDM-Car. The model uses the original `I2PSOD + Unet3 + cosv23` implementation. It takes a 10-frame clip as input and produces detections for every frame.
+SGNet training, inference, and distance-based F1 evaluation for VISO and SDM-Car. The Scan-then-Gaze Network takes a 10-frame clip as input and produces detections for every frame.
+
+## Model
+
+| Paper module | Implementation | Role |
+|---|---|---|
+| Scanning Rod Cell (SRC) | [`src.py`](lib/models/src.py) | Extracts dense features with a lightweight 3D U-Net. |
+| Adaptive Coordinate Selection (ACS) | [`acs.py`](lib/models/acs.py) | Selects sparse coordinates from the SRC response. |
+| Gazing Cone Cell (GCC) | [`gcc.py`](lib/models/gcc.py) | Refines the selected features with a sparse 3D U-Net. |
+| Trajectory Aggregation Attention (TAA) | [`taa.py`](lib/models/taa.py) | Aggregates features along candidate short trajectories at three GCC scales. |
+
+[`sgnet.py`](lib/models/sgnet.py) connects these modules and applies the sparse detection head.
 
 ## Environment
 
@@ -11,7 +22,7 @@ The reference environment is Linux with Python 3.8, PyTorch 2.0.0 with CUDA 11.8
 ```bash
 python -m pip install -r requirements.txt
 (cd lib/external1 && python setup.py build_ext --inplace)
-(cd lib/feature_topk_v23_cuda && python setup.py build_ext --inplace)
+(cd lib/taa_topk_cuda && python setup.py build_ext --inplace)
 ```
 
 The first extension provides Soft-NMS for post-processing. The second provides the CUDA Top-K operation used by trajectory aggregation attention (TAA). If the CUDA Toolkit is installed in a custom location, set `CUDA_HOME` before building.
@@ -52,6 +63,8 @@ The default training run uses Adam for 45 epochs, with a batch size of 8 and an 
 Outputs go to `outputs/` by default. Inference writes JSON detections, per-frame MAT files, evaluation results, and timing logs. To run inference with a checkpoint you trained, pass `--load_model /path/to/model_best_dis_f1_best.pth`.
 
 ## Checkpoint verification
+
+The loader translates the included checkpoints’ original parameter names to the current module names and checks every key and tensor shape. Newly saved checkpoints use the current names.
 
 The checkpoint check builds the inference model and loads its weights strictly on CPU. It requires neither dataset files nor compiled local extensions.
 

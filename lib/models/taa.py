@@ -1,11 +1,11 @@
 import torch
 import torch.nn as nn
 
-from lib.feature_topk_v23_cuda.feature_topk_v23_cuda import feature_topk_v23_exact
+from lib.taa_topk_cuda.taa_topk import taa_topk
 
 
-class TripletMotionConsistencyMotionPairSparseConv(nn.Module):
-    """V23: feature-nearest prev/next candidates with marginalized trajectory attention.
+class TrajectoryAggregationAttention(nn.Module):
+    """Trajectory Aggregation Attention (TAA) over adjacent-frame candidates.
 
     For each current sparse point, candidates are selected independently from the
     previous and next temporal windows by the smallest feature-distance to the
@@ -16,7 +16,7 @@ class TripletMotionConsistencyMotionPairSparseConv(nn.Module):
     def __init__(self, in_channels, *, topk, window_size, hidden_ratio, pos_hidden, chunk_size):
         super().__init__()
         if topk <= 0:
-            raise ValueError('tmc_topk must be positive')
+            raise ValueError('taa_topk must be positive')
         self.topk = topk
         self.temporal_dilation = 1
         self.window_radius = max(1, window_size) // 2
@@ -98,7 +98,7 @@ class TripletMotionConsistencyMotionPairSparseConv(nn.Module):
         k = self.topk
 
         if indices.is_cuda:
-            return feature_topk_v23_exact(
+            return taa_topk(
                 indices=indices,
                 index_map=index_map,
                 features=features_norm,

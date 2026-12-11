@@ -2,13 +2,13 @@ from setuptools import setup
 from torch.utils.cpp_extension import BuildExtension, CUDAExtension
 
 setup(
-    name="feature_topk_v23_cuda_ext",
+    name="taa_topk_cuda_ext",
     ext_modules=[
         CUDAExtension(
-            name="feature_topk_v23_cuda_ext",
+            name="taa_topk_cuda_ext",
             sources=[
-                "feature_topk_v23_ext.cpp",
-                "feature_topk_v23_ext_kernel.cu",
+                "taa_topk_ext.cpp",
+                "taa_topk_kernel.cu",
             ],
             extra_compile_args={
                 "cxx": ["-O3"],

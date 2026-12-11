@@ -17,14 +17,14 @@ class CtdetLoss(torch.nn.Module):
         opt = self.opt
         output = outputs[0]
         frames = output['hm'].shape[2]
-        hm_loss = wh_loss = off_loss = hm_large_heatmap_loss = 0
+        hm_loss = wh_loss = off_loss = src_heatmap_loss = 0
 
-        if opt.hm_large_heatmap_flag:
-            scan = output['hm_large_heatmap']
+        if opt.src_heatmap_flag:
+            scan = output['src_features']
             if scan.shape[1] > 1:
                 scan = scan.mean(dim=1, keepdim=True)
             scan = _sigmoid(scan)
-            scan_target = batch['hm_large_heatmap']
+            scan_target = batch['src_heatmap']
             if scan_target.shape[2:] != scan.shape[2:]:
                 scan_target = F.interpolate(
                     scan_target, size=scan.shape[2:], mode='trilinear', align_corners=True,
@@ -43,20 +43,20 @@ class CtdetLoss(torch.nn.Module):
                     output['reg'][:, :, frame].contiguous(), batch['reg_mask'][:, frame],
                     batch['ind'][:, frame], batch['reg'][:, frame],
                 )
-            if opt.hm_large_heatmap_flag:
-                hm_large_heatmap_loss += self.crit(scan[:, :, frame].contiguous(), scan_target[:, :, frame])
+            if opt.src_heatmap_flag:
+                src_heatmap_loss += self.crit(scan[:, :, frame].contiguous(), scan_target[:, :, frame])
 
         hm_loss /= frames
         wh_loss /= frames
         off_loss /= frames
-        hm_large_heatmap_loss /= frames
+        src_heatmap_loss /= frames
         loss = (
             opt.hm_weight * hm_loss + opt.wh_weight * wh_loss + opt.off_weight * off_loss
-            + opt.hm_large_heatmap_weight * hm_large_heatmap_loss
+            + opt.src_heatmap_weight * src_heatmap_loss
         )
         return loss, {
             'loss': loss, 'hm_loss': hm_loss, 'wh_loss': wh_loss, 'off_loss': off_loss,
-            'hm_large_heatmap_loss': hm_large_heatmap_loss,
+            'src_heatmap_loss': src_heatmap_loss,
         }
 
 
@@ -66,6 +66,6 @@ class CtdetTrainer_points(BaseTrainer):
             ('off_loss', opt.off_flag),
             ('hm_loss', opt.hm_flag),
             ('wh_loss', opt.wh_flag),
-            ('hm_large_heatmap_loss', opt.hm_large_heatmap_flag),
+            ('src_heatmap_loss', opt.src_heatmap_flag),
         )
         return ['loss', *(name for name, enabled in enabled_losses if enabled)], CtdetLoss(opt)

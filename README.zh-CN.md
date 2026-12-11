@@ -2,7 +2,18 @@
 
 [English](README.md) | 中文
 
-SGNet 的 VISO 和 SDM-Car 训练、推理及距离 F1 评测。模型沿用原实现的 `I2PSOD + Unet3 + cosv23`，一次输入 10 帧并预测其中每一帧。
+SGNet 的 VISO 和 SDM-Car 训练、推理及距离 F1 评测。模型一次输入 10 帧视频并输出逐帧检测结果。
+
+## 模型结构
+
+| 论文模块 | 代码 | 作用 |
+|---|---|---|
+| 扫描杆细胞（SRC） | [`src.py`](lib/models/src.py) | 用轻量 3D U-Net 提取稠密特征。 |
+| 自适应坐标选择（ACS） | [`acs.py`](lib/models/acs.py) | 根据 SRC 响应选取稀疏坐标。 |
+| 凝视锥细胞（GCC） | [`gcc.py`](lib/models/gcc.py) | 用稀疏 3D U-Net 细化所选坐标处的特征。 |
+| 轨迹聚合注意力（TAA） | [`taa.py`](lib/models/taa.py) | 在 GCC 的三个尺度沿候选短轨迹聚合特征。 |
+
+[`sgnet.py`](lib/models/sgnet.py) 串联这些模块，并使用稀疏检测头进行预测。
 
 ## 环境
 
@@ -11,7 +22,7 @@ SGNet 的 VISO 和 SDM-Car 训练、推理及距离 F1 评测。模型沿用原�
 ```bash
 python -m pip install -r requirements.txt
 (cd lib/external1 && python setup.py build_ext --inplace)
-(cd lib/feature_topk_v23_cuda && python setup.py build_ext --inplace)
+(cd lib/taa_topk_cuda && python setup.py build_ext --inplace)
 ```
 
 编译两个扩展分别用于原有的 Soft-NMS 解码后处理和 TAA 的 CUDA Top-K。CUDA Toolkit 位于自定义位置时，编译前用 `CUDA_HOME` 指定路径。
@@ -50,6 +61,8 @@ python test.py --datasetname sdm_car --data_dir /root/autodl-tmp/SDM-Car-New --g
 训练默认 45 轮、batch size 8、Adam，有效初始学习率为 `0.002`。验证以 5 像素中心距离匹配，计算逐视频平均 F1，最优权重保存为 `model_best_dis_f1_best.pth`。训练和推理输出默认写入 `outputs/`，推理生成 JSON、逐帧 MAT、评测和计时文本。推理自训练权重时传入 `--load_model /path/to/model_best_dis_f1_best.pth`。
 
 ## 检查权重
+
+加载器会将附带权重的原参数名转换成现行模块名，并严格检查参数名称和形状。新保存的权重使用现行命名。
 
 严格加载检查在 CPU 上构建与测试入口相同的模型，无需数据集或本地扩展编译。
 

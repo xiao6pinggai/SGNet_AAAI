@@ -19,7 +19,7 @@ class CTDetDataset(Dataset):
         clip = frames[start:start + self.seqLen]
         return clip + [clip[-1]] * (self.seqLen - len(clip)), frame_number
 
-    def get_heatmap_large_gaussian(self, output_h, output_w, transform, boxes, classes):
+    def get_src_heatmap(self, output_h, output_w, transform, boxes, classes):
         heatmap = np.zeros((self.num_classes, output_h, output_w), dtype=np.float32)
         for box, cls_id in zip(boxes[:self.max_objs], classes):
             box = box.copy()
@@ -106,7 +106,7 @@ class CTDetDataset(Dataset):
         boxes = annotations[:, :4].tolist()
         classes = annotations[:, 4].tolist()
         targets = self.get_heatmap(output_h, output_w, transform, boxes, classes)
-        targets['hm_large_heatmap'] = self.get_heatmap_large_gaussian(output_h, output_w, transform, boxes, classes)
+        targets['src_heatmap'] = self.get_src_heatmap(output_h, output_w, transform, boxes, classes)
         targets['input'] = ((image - self.mean) / self.std).transpose(2, 0, 1)
         return targets
 
@@ -149,7 +149,7 @@ class CTDetDataset(Dataset):
         targets = {
             key: np.stack(
                 [frame[key] for frame in frames],
-                axis=1 if key in ('input', 'hm', 'hm_large_heatmap') else 0,
+                axis=1 if key in ('input', 'hm', 'src_heatmap') else 0,
             )
             for key in frames[0]
         }

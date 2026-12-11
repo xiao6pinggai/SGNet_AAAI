@@ -7,7 +7,8 @@ import scipy.io as scio
 import torch
 
 from lib.dataset.dataset_factory import get_dataset
-from lib.models.stNet import get_det_net, load_model
+from lib.models.checkpoint import load_model
+from lib.models.sgnet import SGNet
 from lib.test_utils.process_img_dets import post_process, preprocess, process
 from lib.test_utils.show_imgs import cv2_demo
 from lib.utils_eval.evaluation_final_func import eval_func_final
@@ -17,7 +18,7 @@ def create_test_model(opt, dataset_class, resolution, model_path):
     heads = {'hm': dataset_class.num_classes, 'wh': 2}
     if opt.off_flag:
         heads['reg'] = 2
-    model = get_det_net(heads, opt.model_name, resolution, opt.seqLen, opt)
+    model = SGNet(heads, resolution, opt)
     return load_model(model, model_path)
 
 

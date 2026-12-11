@@ -121,7 +121,7 @@ __device__ __forceinline__ float l2_feature_distance(
 }
 
 template <typename scalar_t>
-__global__ void feature_topk_v23_kernel(
+__global__ void taa_topk_kernel(
     const int* __restrict__ indices,          // [N, 4]
     const int* __restrict__ index_map,        // [B, T, H, W], invalid = -1
     const scalar_t* __restrict__ features,    // [N, C]
@@ -292,7 +292,7 @@ __global__ void feature_topk_v23_kernel(
 
 } // namespace
 
-std::vector<at::Tensor> feature_topk_v23_cuda_forward(
+std::vector<at::Tensor> taa_topk_cuda_forward(
     at::Tensor indices,
     at::Tensor index_map,
     at::Tensor features,
@@ -361,8 +361,8 @@ std::vector<at::Tensor> feature_topk_v23_cuda_forward(
     const dim3 blocks(N);
     const cudaStream_t stream = at::cuda::getCurrentCUDAStream();
 
-    AT_DISPATCH_FLOATING_TYPES_AND_HALF(features.scalar_type(), "feature_topk_v23_cuda_forward", [&] {
-        feature_topk_v23_kernel<scalar_t><<<blocks, threads, shared_bytes, stream>>>(
+    AT_DISPATCH_FLOATING_TYPES_AND_HALF(features.scalar_type(), "taa_topk_cuda_forward", [&] {
+        taa_topk_kernel<scalar_t><<<blocks, threads, shared_bytes, stream>>>(
             indices.data_ptr<int>(),
             index_map.data_ptr<int>(),
             features.data_ptr<scalar_t>(),

@@ -4,7 +4,7 @@ import torch
 from torch import nn
 
 
-class Normal_Conv3D_Block(nn.Module):
+class Conv3DBlock(nn.Module):
     def __init__(self, in_channels, out_channels):
         super().__init__()
         self.conv1 = nn.Sequential(
@@ -22,7 +22,7 @@ class Normal_Conv3D_Block(nn.Module):
         return self.conv2(self.conv1(x))
 
 
-class Upsample3D_Block(nn.Module):
+class Upsample3DBlock(nn.Module):
     def __init__(self, in_channels, out_channels, T_upsample):
         super().__init__()
         scale = (2, 2, 2) if T_upsample else (1, 2, 2)
@@ -36,8 +36,8 @@ class Upsample3D_Block(nn.Module):
         return self.upsample(x)
 
 
-class UNet3DWithNormalConv3D(nn.Module):
-    """Dense scanning U-Net used by SGNet."""
+class ScanningRodCell(nn.Module):
+    """Scanning Rod Cell (SRC), the lightweight dense 3D U-Net."""
 
     def __init__(self, feat_channels, T_pooling=False, downsample_mode='maxpool'):
         super().__init__()
@@ -56,19 +56,19 @@ class UNet3DWithNormalConv3D(nn.Module):
         self.down1 = downsample(c1)
         self.down2 = downsample(c2)
         self.down3 = downsample(c3)
-        self.enc_conv1 = Normal_Conv3D_Block(3, c1)
-        self.enc_conv2 = Normal_Conv3D_Block(c1, c2)
-        self.enc_conv3 = Normal_Conv3D_Block(c2, c3)
-        self.enc_conv4 = Normal_Conv3D_Block(c3, c4)
+        self.enc_conv1 = Conv3DBlock(3, c1)
+        self.enc_conv2 = Conv3DBlock(c1, c2)
+        self.enc_conv3 = Conv3DBlock(c2, c3)
+        self.enc_conv4 = Conv3DBlock(c3, c4)
 
         # This block is registered for the released checkpoint and optimizer layout.
-        self.dec_conv4 = Normal_Conv3D_Block(2 * c4, c4)
-        self.dec_conv3 = Normal_Conv3D_Block(2 * c3, c3)
-        self.dec_conv2 = Normal_Conv3D_Block(2 * c2, c2)
-        self.dec_conv1 = Normal_Conv3D_Block(2 * c1, c1)
-        self.upsample3 = Upsample3D_Block(c4, c3, T_pooling)
-        self.upsample2 = Upsample3D_Block(c3, c2, T_pooling)
-        self.upsample1 = Upsample3D_Block(c2, c1, T_pooling)
+        self.dec_conv4 = Conv3DBlock(2 * c4, c4)
+        self.dec_conv3 = Conv3DBlock(2 * c3, c3)
+        self.dec_conv2 = Conv3DBlock(2 * c2, c2)
+        self.dec_conv1 = Conv3DBlock(2 * c1, c1)
+        self.upsample3 = Upsample3DBlock(c4, c3, T_pooling)
+        self.upsample2 = Upsample3DBlock(c3, c2, T_pooling)
+        self.upsample1 = Upsample3DBlock(c2, c1, T_pooling)
 
         self.final_conv = nn.Conv3d(c1, c1, 1)
         nn.init.normal_(self.final_conv.weight, mean=0, std=0.01)

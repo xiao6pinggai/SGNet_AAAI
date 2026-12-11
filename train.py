@@ -6,7 +6,8 @@ import torch.utils.data
 
 from lib.Trainer.trainer_factory import get_trainer
 from lib.dataset.dataset_factory import get_dataset
-from lib.models.stNet import get_det_net, load_model, save_model
+from lib.models.checkpoint import load_model, save_model
+from lib.models.sgnet import SGNet
 from lib.test_utils.test import test
 from lib.utils1.logger import Logger
 from lib.utils1.opts import opts
@@ -70,7 +71,7 @@ def main(opt):
         head = {'hm': DataTrain.num_classes, 'wh': 2, 'reg': 2}
     else:
         head = {'hm': DataTrain.num_classes, 'wh': 2}
-    model = get_det_net(head, opt.model_name, DataTrain.resolution, opt.seqLen, opt)  # 建立模型 # DataTrain.resolution决定改模型的输入必须固定
+    model = SGNet(head, DataTrain.resolution, opt)
 
 
     print(head)
