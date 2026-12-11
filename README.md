@@ -1,12 +1,12 @@
 # SGNet
 
-中文 | [English](README.en.md)
+English | [中文](README.zh-CN.md)
 
-SGNet 的 VISO 和 SDM-Car 训练、推理及距离 F1 评测。模型沿用原实现的 `I2PSOD + Unet3 + cosv23`，一次输入 10 帧并预测其中每一帧。
+SGNet training, inference, and distance-based F1 evaluation for VISO and SDM-Car. The model uses the original `I2PSOD + Unet3 + cosv23` implementation. It takes a 10-frame clip as input and produces detections for every frame.
 
-## 环境
+## Environment
 
-参考环境为 Linux、Python 3.8、PyTorch 2.0.0 + CUDA 11.8、spconv 2.3.6。GPU 训推需要支持该 CUDA 版本的 NVIDIA 驱动和含 `nvcc` 的 CUDA Toolkit。以下命令从 `SGNet_AAAI` 根目录执行。
+The reference environment is Linux with Python 3.8, PyTorch 2.0.0 with CUDA 11.8, and spconv 2.3.6. GPU training and inference require a compatible NVIDIA driver and a CUDA Toolkit installation with `nvcc`. Run these commands from the `SGNet_AAAI` root directory.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -14,28 +14,28 @@ python -m pip install -r requirements.txt
 (cd lib/feature_topk_v23_cuda && python setup.py build_ext --inplace)
 ```
 
-编译两个扩展分别用于原有的 Soft-NMS 解码后处理和 TAA 的 CUDA Top-K。CUDA Toolkit 位于自定义位置时，编译前用 `CUDA_HOME` 指定路径。
+The first extension provides Soft-NMS for post-processing. The second provides the CUDA Top-K operation used by trajectory aggregation attention (TAA). If the CUDA Toolkit is installed in a custom location, set `CUDA_HOME` before building.
 
-## 数据和权重
+## Datasets and checkpoints
 
-默认数据集是 VISO。`lib/utils1/opts.py` 在 VISO 默认参数旁标出了 SDM-Car 的差异。`--datasetname sdm_car` 会切换整套数据集默认值，`--data_dir` 可覆盖数据根目录。
+VISO is the default dataset. The comments in `lib/utils1/opts.py` show the corresponding SDM-Car settings alongside the VISO defaults. Use `--datasetname sdm_car` to select the SDM-Car defaults and `--data_dir` to override the dataset root.
 
-| | VISO | SDM-Car |
+| Setting | VISO | SDM-Car |
 |---|---|---|
 | `--datasetname` | `rs_car_new` | `sdm_car` |
-| 默认数据根目录 | `/root/autodl-tmp/RsCarData_New_Part` | `/root/autodl-tmp/SDM-Car-New` |
-| 训练标注 | `annotations/train_mot_new.json` | `annotations/train_mot_new.json` |
-| 测试标注 | `annotations/test1024_mot_new.json` | `annotations/test_mot_new.json` |
-| 测试视频及评测标注 | `images/test1024/<视频>/{img1,xml1new}/` | `images/test/<视频>/{img1,xml1}/` |
-| 训练裁剪 / 推理尺寸（高 × 宽） | `256×256` / `1024×1024` | `320×320` / `1080×1920` |
-| 检测 `K` | 128 | 360 |
-| 默认本地权重 | `weights/rs_car_new/model_best_dis_f1_best.pth` | `weights/sdm_car/model_best_dis_f1_best.pth` |
+| Default dataset root | `/root/autodl-tmp/RsCarData_New_Part` | `/root/autodl-tmp/SDM-Car-New` |
+| Training annotations | `annotations/train_mot_new.json` | `annotations/train_mot_new.json` |
+| Test annotations | `annotations/test1024_mot_new.json` | `annotations/test_mot_new.json` |
+| Test frames and evaluation annotations | `images/test1024/<video>/{img1,xml1new}/` | `images/test/<video>/{img1,xml1}/` |
+| Training crop / inference size (height × width) | `256×256` / `1024×1024` | `320×320` / `1080×1920` |
+| Detection `K` | 128 | 360 |
+| Default local checkpoint | `weights/rs_car_new/model_best_dis_f1_best.pth` | `weights/sdm_car/model_best_dis_f1_best.pth` |
 
-训练图像通过训练 JSON 的 `file_name` 相对数据根目录定位。两份本地权重保留原文件内容，VISO 权重来自第 45 轮，SDM-Car 来自第 40 轮。默认的 `--load_model` 会随数据集选用相应权重。使用该权重初始化训练时从第 1 轮开始，使用包含优化器状态的 `model_last.pth` 可续训。
+Each `file_name` in the training JSON is relative to the dataset root. The included checkpoints are from epoch 45 for VISO and epoch 40 for SDM-Car. The default `--load_model` path follows the selected dataset. Training initialized from these checkpoints starts at epoch 1. To resume training with optimizer state, use a `model_last.pth` checkpoint.
 
-## 训练与推理
+## Training and inference
 
-下面两条训练命令通过 `--load_model ""` 从头训练。SDM-Car 的实际数据位置与默认路径不同时，请修改命令中的 `--data_dir`。
+The training commands use `--load_model ""` to start from scratch. If your SDM-Car data lives elsewhere, change the `--data_dir` path in both commands.
 
 ```bash
 # VISO
@@ -47,11 +47,13 @@ python train.py --datasetname sdm_car --data_dir /root/autodl-tmp/SDM-Car-New --
 python test.py --datasetname sdm_car --data_dir /root/autodl-tmp/SDM-Car-New --gpus 0
 ```
 
-训练默认 45 轮、batch size 8、Adam，有效初始学习率为 `0.002`。验证以 5 像素中心距离匹配，计算逐视频平均 F1，最优权重保存为 `model_best_dis_f1_best.pth`。训练和推理输出默认写入 `outputs/`，推理生成 JSON、逐帧 MAT、评测和计时文本。推理自训练权重时传入 `--load_model /path/to/model_best_dis_f1_best.pth`。
+The default training run uses Adam for 45 epochs, with a batch size of 8 and an effective initial learning rate of `0.002`. Evaluation matches detection centers within a 5-pixel distance threshold and averages F1 across videos. The best checkpoint is saved as `model_best_dis_f1_best.pth`.
 
-## 检查权重
+Outputs go to `outputs/` by default. Inference writes JSON detections, per-frame MAT files, evaluation results, and timing logs. To run inference with a checkpoint you trained, pass `--load_model /path/to/model_best_dis_f1_best.pth`.
 
-严格加载检查在 CPU 上构建与测试入口相同的模型，无需数据集或本地扩展编译。
+## Checkpoint verification
+
+The checkpoint check builds the inference model and loads its weights strictly on CPU. It requires neither dataset files nor compiled local extensions.
 
 ```bash
 python test.py --check_checkpoint
