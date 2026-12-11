@@ -4,7 +4,7 @@ SGNet 的 VISO 和 SDM-Car 训练、推理及距离 F1 评测。模型沿用原�
 
 ## 环境
 
-参考环境为 Linux、Python 3.8、PyTorch 2.0.0 + CUDA 11.8、spconv 2.3.6。GPU 训推需要支持该 CUDA 版本的 NVIDIA 驱动和含 `nvcc` 的 CUDA Toolkit。以下命令从 `SGNet_Git` 根目录执行。
+参考环境为 Linux、Python 3.8、PyTorch 2.0.0 + CUDA 11.8、spconv 2.3.6。GPU 训推需要支持该 CUDA 版本的 NVIDIA 驱动和含 `nvcc` 的 CUDA Toolkit。以下命令从 `SGNet_AAAI` 根目录执行。
 
 ```bash
 python -m pip install -r requirements.txt
