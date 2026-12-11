@@ -1,5 +1,7 @@
 # SGNet
 
+中文 | [English](README.en.md)
+
 SGNet 的 VISO 和 SDM-Car 训练、推理及距离 F1 评测。模型沿用原实现的 `I2PSOD + Unet3 + cosv23`，一次输入 10 帧并预测其中每一帧。
 
 ## 环境
